@@ -1,0 +1,39 @@
+# YAML Validation Template
+# Validates YAML syntax across the repository on every push
+#
+# Example:
+#   include:
+#     - project: 'ladmin/gitlab-ci-templates'
+#       ref: main
+#       file: 'validate-yaml.yml'
+
+.validate_yaml:
+  stage: validate
+  image: python:3.11-slim
+  before_script:
+    - pip install yamllint --quiet
+  script:
+    - set -e
+    - echo "=== YAML Validation Stage ==="
+    - |
+      cat > /tmp/.yamllint << 'YAMLEOF'
+      extends: default
+      rules:
+        line-length:
+          max: 120
+        truthy:
+          allowed-values: ['true', 'false', 'yes', 'no']
+        comments:
+          min-spaces-from-content: 1
+      YAMLEOF
+    - echo "Running yamllint..."
+    - |
+      find . -name "*.yml" \
+        -not -path "./.git/*" \
+        -not -path "./node_modules/*" | \
+      while read f; do
+        yamllint -c /tmp/.yamllint "$f" && echo "OK: $f" || exit 1
+      done
+    - echo "All YAML files validated successfully"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"

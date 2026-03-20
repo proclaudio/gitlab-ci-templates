@@ -1,0 +1,14 @@
+# Standard pipeline stages definition
+# Include this in any project to get consistent stage ordering
+#
+# Example:
+#   include:
+#     - project: 'ladmin/gitlab-ci-templates'
+#       ref: main
+#       file: 'stages.yml'
+
+stages:
+  - validate
+  - build
+  - deploy
+  - notify

@@ -1,0 +1,21 @@
+# Example: ansible-role-library pipeline using shared templates
+# Lints all roles automatically on every push
+
+include:
+  - project: 'ladmin/gitlab-ci-templates'
+    ref: main
+    file: 'stages.yml'
+  - project: 'ladmin/gitlab-ci-templates'
+    ref: main
+    file: 'validate-yaml.yml'
+  - project: 'ladmin/gitlab-ci-templates'
+    ref: main
+    file: 'ansible-lint.yml'
+
+# Validate all YAML files in the repo
+validate_yaml:
+  extends: .validate_yaml
+
+# Lint all Ansible roles
+lint_roles:
+  extends: .ansible_lint

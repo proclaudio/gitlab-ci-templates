@@ -1,0 +1,52 @@
+# Deployment Notification Template
+# Logs deployment events with metadata
+# Extend with Slack/email integration in production environments
+#
+# Example:
+#   include:
+#     - project: 'ladmin/gitlab-ci-templates'
+#       ref: main
+#       file: 'notify-deploy.yml'
+
+.notify_deploy_start:
+  stage: notify
+  script:
+    - set -e
+    - echo "=== Deployment Notification ==="
+    - |
+      echo "DEPLOYMENT STARTED"
+      echo "Project:     ${CI_PROJECT_NAME}"
+      echo "Branch:      ${CI_COMMIT_BRANCH}"
+      echo "Commit:      ${CI_COMMIT_SHORT_SHA}"
+      echo "Author:      ${CI_COMMIT_AUTHOR}"
+      echo "Pipeline:    ${CI_PIPELINE_ID}"
+      echo "Timestamp:   $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+      echo "Environment: ${DEPLOY_ENV:-unknown}"
+  when: always
+
+.notify_deploy_success:
+  stage: notify
+  script:
+    - set -e
+    - |
+      echo "DEPLOYMENT SUCCEEDED"
+      echo "Project:     ${CI_PROJECT_NAME}"
+      echo "Branch:      ${CI_COMMIT_BRANCH}"
+      echo "Commit:      ${CI_COMMIT_SHORT_SHA}"
+      echo "Pipeline:    ${CI_PIPELINE_ID}"
+      echo "Timestamp:   $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+      echo "Status:      SUCCESS"
+  when: on_success
+
+.notify_deploy_failure:
+  stage: notify
+  script:
+    - |
+      echo "DEPLOYMENT FAILED"
+      echo "Project:     ${CI_PROJECT_NAME}"
+      echo "Branch:      ${CI_COMMIT_BRANCH}"
+      echo "Commit:      ${CI_COMMIT_SHORT_SHA}"
+      echo "Pipeline:    ${CI_PIPELINE_ID}"
+      echo "Timestamp:   $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+      echo "Status:      FAILED - manual intervention required"
+  when: on_failure

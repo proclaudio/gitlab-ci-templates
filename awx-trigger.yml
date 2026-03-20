@@ -1,0 +1,53 @@
+# AWX Job Trigger Template
+# Usage: include this template and pass AWX_JOB_TEMPLATE_ID variable
+#
+# Example:
+#   include:
+#     - project: 'ladmin/gitlab-ci-templates'
+#       ref: main
+#       file: 'awx-trigger.yml'
+#
+#   trigger_awx:
+#     extends: .awx_trigger
+#     variables:
+#       AWX_JOB_TEMPLATE_ID: "7"
+
+.awx_trigger:
+  stage: deploy
+  variables:
+    AWX_URL: "http://192.168.111.30:32650"
+    AWX_JOB_TEMPLATE_ID: ""
+    AWX_EXTRA_VARS: "{}"
+  script:
+    - set -e
+    - echo "=== AWX Trigger Stage ==="
+    - |
+      if [ -z "$AWX_JOB_TEMPLATE_ID" ]; then
+        echo "ERROR: AWX_JOB_TEMPLATE_ID is not set"
+        exit 1
+      fi
+    - echo "Triggering AWX Job Template ID ${AWX_JOB_TEMPLATE_ID}..."
+    - |
+      HTTP_STATUS=$(curl --max-time 20 -s \
+        -o /tmp/awx_response.json \
+        -w "%{http_code}" \
+        -X POST \
+        -H "Authorization: Bearer ${AWX_TOKEN}" \
+        -H "Content-Type: application/json" \
+        "${AWX_URL}/api/v2/job_templates/${AWX_JOB_TEMPLATE_ID}/launch/" \
+        -d "${AWX_EXTRA_VARS}")
+      echo "AWX API response: ${HTTP_STATUS}"
+      cat /tmp/awx_response.json
+      if [ "$HTTP_STATUS" != "201" ]; then
+        echo "ERROR: AWX job launch failed with HTTP ${HTTP_STATUS}"
+        exit 1
+      fi
+    - echo "AWX job launched successfully"
+  timeout: 2m
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - script_failure
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"

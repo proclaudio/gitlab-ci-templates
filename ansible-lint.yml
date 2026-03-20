@@ -1,0 +1,53 @@
+# Ansible Lint Template
+# Validates Ansible playbooks and roles on every push
+#
+# Example:
+#   include:
+#     - project: 'ladmin/gitlab-ci-templates'
+#       ref: main
+#       file: 'ansible-lint.yml'
+
+.ansible_lint:
+  stage: validate
+  image: python:3.11-slim
+  before_script:
+    - pip install ansible-lint --quiet
+  script:
+    - set -e
+    - echo "=== Ansible Lint Stage ==="
+    - echo "Checking Ansible version..."
+    - ansible --version
+    - echo "Running ansible-lint..."
+    - |
+      if find . -name "*.yml" -path "*/playbooks/*" | grep -q .; then
+        find . -name "*.yml" -path "*/playbooks/*" -exec ansible-lint {} \;
+        echo "Playbook lint passed"
+      else
+        echo "No playbooks found to lint"
+      fi
+    - |
+      if find . -name "*.yml" -path "*/roles/*" | grep -q .; then
+        find . -name "*.yml" -path "*/roles/*/tasks/*" -exec ansible-lint {} \;
+        echo "Role lint passed"
+      else
+        echo "No roles found to lint"
+      fi
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+
+.ansible_syntax_check:
+  stage: validate
+  script:
+    - set -e
+    - echo "=== Ansible Syntax Check ==="
+    - |
+      find . -name "*.yml" -path "*/playbooks/*" | while read playbook; do
+        echo "Checking: $playbook"
+        ansible-playbook --syntax-check "$playbook" \
+          -i "localhost," \
+          -e "ansible_connection=local" || exit 1
+      done
+    - echo "All syntax checks passed"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"

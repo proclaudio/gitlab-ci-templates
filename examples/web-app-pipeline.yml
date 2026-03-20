@@ -1,0 +1,35 @@
+# Example: web-app project pipeline using shared templates
+# This replaces the standalone .gitlab-ci.yml from Project 2
+# with template includes for cleaner, reusable pipeline definition
+
+include:
+  - project: 'ladmin/gitlab-ci-templates'
+    ref: main
+    file: 'stages.yml'
+  - project: 'ladmin/gitlab-ci-templates'
+    ref: main
+    file: 'validate-yaml.yml'
+  - project: 'ladmin/gitlab-ci-templates'
+    ref: main
+    file: 'awx-trigger.yml'
+  - project: 'ladmin/gitlab-ci-templates'
+    ref: main
+    file: 'notify-deploy.yml'
+
+# Validate YAML on every push
+validate:
+  extends: .validate_yaml
+
+# Trigger AWX deployment
+deploy_web_app:
+  extends: .awx_trigger
+  variables:
+    AWX_JOB_TEMPLATE_ID: "7"
+    DEPLOY_ENV: "development"
+
+# Notify on completion
+notify_success:
+  extends: .notify_deploy_success
+
+notify_failure:
+  extends: .notify_deploy_failure
